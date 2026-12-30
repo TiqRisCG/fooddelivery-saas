@@ -128,10 +128,12 @@ $("cashSummary").onclick = async () => {
 };
 
 $("feeSummary").onclick = async () => {
-  try {
-    const { companyId } = cfg();
-    show(await callApi(`/api/fees/summary?companyId=${encodeURIComponent(companyId)}`, "GET"));
-  } catch (e) { show(String(e)); }
+try {
+const { companyId, restaurantId } = cfg();
+const q = new URLSearchParams({ companyId });
+if (restaurantId) q.set("restaurantId", restaurantId);
+show(await callApi(`/api/fees/summary?${q.toString()}`, "GET"));
+} catch (e) { show(String(e)); }
 };
 
 $("invoiceFees").onclick = async () => {
