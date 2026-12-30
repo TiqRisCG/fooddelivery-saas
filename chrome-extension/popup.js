@@ -118,3 +118,16 @@ try {
 }
 });
 });
+function renderSummaryCards(summary) {
+  const host = document.getElementById("summaryCards");
+  if (!host) return;
+  const c = (summary && summary.couriers && summary.couriers[0]) || null;
+  const e = (summary && summary.estimates && summary.estimates[0]) || null;
+  const cashText = c
+    ? `Kasa: Tahsilat ${c.collected_cash} | Teslim ${c.handed_over} | Kalan ${c.due_to_store} TRY`
+    : "Kasa: Veri yok";
+  const estText = e
+    ? `Hakediş (${e.weekly} pkt): Kurye ${e.courier_estimate} | Restoran ${e.restaurant_estimate}`
+    : "Hakediş: Veri yok";
+  host.textContent = `${cashText} — ${estText}`;
+}
