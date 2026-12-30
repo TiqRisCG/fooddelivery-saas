@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -19,16 +20,17 @@ public FeeSummaryController(JdbcTemplate jdbcTemplate) {
 }
 
 @GetMapping("/summary")
-public Map<String, Object> summary(@RequestParam UUID companyId) {
-    var rows = jdbcTemplate.queryForList(
-            """
+public Map<String, Object> summary(
+        @RequestParam UUID companyId,
+        @RequestParam(required = false) UUID restaurantId
+) {
+    String sql = """
             SELECT status, COUNT(*) AS cnt, COALESCE(SUM(unit_fee_try), 0) AS total_try
             FROM platform_fee_events
             WHERE company_id = ?
             GROUP BY status
-            """,
-            companyId
-    );
+            """;
+    List> rows = jdbcTemplate.queryForList(sql, companyId);
 
     Map<String, Object> byStatus = new LinkedHashMap<>();
     long totalCount = 0;
@@ -43,11 +45,14 @@ public Map<String, Object> summary(@RequestParam UUID companyId) {
         totalTry = totalTry.add(sum);
     }
 
-    return Map.of(
-            "companyId", companyId,
-            "totalCount", totalCount,
-            "totalTry", totalTry,
-            "byStatus", byStatus
-    );
+    Map<String, Object> resp = new LinkedHashMap<>();
+    resp.put("companyId", companyId);
+    if (restaurantId != null) {
+        resp.put("restaurantId", restaurantId);
+    }
+    resp.put("totalCount", totalCount);
+    resp.put("totalTry", totalTry);
+    resp.put("byStatus", byStatus);
+    return resp;
 }
 }
