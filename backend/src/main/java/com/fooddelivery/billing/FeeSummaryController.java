@@ -30,7 +30,7 @@ public Map<String, Object> summary(
             WHERE company_id = ?
             GROUP BY status
             """;
-    List> rows = jdbcTemplate.queryForList(sql, companyId);
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql, companyId);
 
     Map<String, Object> byStatus = new LinkedHashMap<>();
     long totalCount = 0;
