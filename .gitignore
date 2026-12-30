@@ -1,0 +1,7 @@
+target/
+backend/target/
+node_modules/
+*.bak
+*.bak2
+.env
+backend/.test-ids.env
