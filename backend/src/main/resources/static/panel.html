@@ -258,14 +258,16 @@ timer = setInterval(() => {
 async function postJson(url) {
 const res = await fetch(url, { method: "POST" });
 const text = await res.text();
-try { return JSON.parse(text); } catch { return { status: res.status, body: text }; }
+let parsed = null;
+try { parsed = JSON.parse(text); } catch { parsed = { status: res.status, body: text }; }
+return { ok: res.ok, status: res.status, httpStatus: res.status, data: parsed };
 }
 
 document.getElementById("btnReclaimIfFree").addEventListener("click", async () => {
 const res = await postJson(`${BASE}/api/dispatch/reclaim-if-free?companyId=${COMPANY_ID}&restaurantId=${RESTAURANT_ID}`);
-    if (res.data.assignedCourierId) courierInput.value = res.data.assignedCourierId;
+    if (res.data && res.data.assignedCourierId) courierInput.value = res.data.assignedCourierId;
     setOutput(res.data);
-    countdownEl.textContent = res.ok ? "Sayaç: Geri çekme kontrol edildi" : `Sayaç: Hata (${res.httpStatus})`;
+    countdownEl.textContent = res.ok ? "Sayaç: Geri çekme kontrol edildi" : `Sayaç: Hata (${(res.httpStatus ?? res.status)})`;
 });
 
 document.getElementById("btnStartOffer").addEventListener("click", async () => {
@@ -276,11 +278,11 @@ if (!orderInput.value.trim()) {
       return;
     }
     const res = await postJson(`${BASE}/api/dispatch/offers/start?orderId=${orderId}`);
-    if (res.data.offeredCourierId) courierInput.value = res.data.offeredCourierId;
-    if (res.data.assignedCourierId) courierInput.value = res.data.assignedCourierId;
-    if (!res.ok) countdownEl.textContent = `Sayaç: Hata (${res.httpStatus})`;
-    else if (res.data.status === "OFFERED") startCountdown(res.data.expiresInSeconds || 10);
-    else { clearInterval(timer); countdownEl.textContent = `Sayaç: ${res.data.status || "Tamamlandı"}`; }
+    if (res.data && res.data.offeredCourierId) courierInput.value = res.data.offeredCourierId;
+    if (res.data && res.data.assignedCourierId) courierInput.value = res.data.assignedCourierId;
+    if (!res.ok) countdownEl.textContent = `Sayaç: Hata (${(res.httpStatus ?? res.status)})`;
+    else if (res.data && res.data.status === "OFFERED") startCountdown(res.data.expiresInSeconds || 10);
+    else { clearInterval(timer); countdownEl.textContent = `Sayaç: ${(res.data && res.data.status) || "Tamamlandı"}`; }
     setOutput(res.data);
 });
 
@@ -294,8 +296,8 @@ if (!orderInput.value.trim() || !courierInput.value.trim()) {
     }
     const res = await postJson(`${BASE}/api/dispatch/offers/accept?orderId=${orderId}&courierId=${courierId}`);
     clearInterval(timer);
-    if (!res.ok) countdownEl.textContent = `Sayaç: Hata (${res.httpStatus})`;
-    else countdownEl.textContent = res.data.accepted ? "Sayaç: Onaylandı" : `Sayaç: ${res.data.reason || "Onaylanamadı"}`;
+    if (!res.ok) countdownEl.textContent = `Sayaç: Hata (${(res.httpStatus ?? res.status)})`;
+    else countdownEl.textContent = (res.data && res.data.accepted) ? "Sayaç: Onaylandı" : `Sayaç: ${(res.data && res.data.reason) || "Onaylanamadı"}`;
     setOutput(res.data);
 });
 
@@ -308,10 +310,10 @@ if (!orderInput.value.trim() || !courierInput.value.trim()) {
       return;
     }
     const res = await postJson(`${BASE}/api/dispatch/offers/reject?orderId=${orderId}&courierId=${courierId}`);
-    if (res.data.offeredCourierId) courierInput.value = res.data.offeredCourierId;
-    if (!res.ok) { clearInterval(timer); countdownEl.textContent = `Sayaç: Hata (${res.httpStatus})`; }
-    else if (res.data.status === "OFFERED") startCountdown(res.data.expiresInSeconds || 10);
-    else { clearInterval(timer); countdownEl.textContent = `Sayaç: ${res.data.status || "Tamamlandı"}`; }
+    if (res.data && res.data.offeredCourierId) courierInput.value = res.data.offeredCourierId;
+    if (!res.ok) { clearInterval(timer); countdownEl.textContent = `Sayaç: Hata (${(res.httpStatus ?? res.status)})`; }
+    else if (res.data && res.data.status === "OFFERED") startCountdown(res.data.expiresInSeconds || 10);
+    else { clearInterval(timer); countdownEl.textContent = `Sayaç: ${(res.data && res.data.status) || "Tamamlandı"}`; }
     setOutput(res.data);
 });
 })();
