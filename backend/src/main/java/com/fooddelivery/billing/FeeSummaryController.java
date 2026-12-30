@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,13 +25,22 @@ public Map<String, Object> summary(
         @RequestParam UUID companyId,
         @RequestParam(required = false) UUID restaurantId
 ) {
-    String sql = """
-            SELECT status, COUNT(*) AS cnt, COALESCE(SUM(unit_fee_try), 0) AS total_try
-            FROM platform_fee_events
-            WHERE company_id = ?
-            GROUP BY status
-            """;
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql, companyId);
+    StringBuilder statusSql = new StringBuilder("""
+            SELECT e.status, COUNT(*) AS cnt, COALESCE(SUM(e.unit_fee_try), 0) AS total_try
+            FROM platform_fee_events e
+            LEFT JOIN orders o ON o.id = e.order_id
+            WHERE e.company_id = ?
+            """);
+    List<Object> statusParams = new ArrayList<>();
+    statusParams.add(companyId);
+
+    if (restaurantId != null) {
+        statusSql.append(" AND o.restaurant_id = ?");
+        statusParams.add(restaurantId);
+    }
+    statusSql.append(" GROUP BY e.status");
+
+    List> rows = jdbcTemplate.queryForList(statusSql.toString(), statusParams.toArray());
 
     Map<String, Object> byStatus = new LinkedHashMap<>();
     long totalCount = 0;
@@ -45,6 +55,31 @@ public Map<String, Object> summary(
         totalTry = totalTry.add(sum);
     }
 
+    StringBuilder restSql = new StringBuilder("""
+            SELECT o.restaurant_id, COUNT(*) AS cnt, COALESCE(SUM(e.unit_fee_try), 0) AS total_try
+            FROM platform_fee_events e
+            LEFT JOIN orders o ON o.id = e.order_id
+            WHERE e.company_id = ?
+            """);
+    List<Object> restParams = new ArrayList<>();
+    restParams.add(companyId);
+
+    if (restaurantId != null) {
+        restSql.append(" AND o.restaurant_id = ?");
+        restParams.add(restaurantId);
+    }
+    restSql.append(" GROUP BY o.restaurant_id ORDER BY total_try DESC");
+
+    List> restRows = jdbcTemplate.queryForList(restSql.toString(), restParams.toArray());
+    List> byRestaurant = new ArrayList<>();
+    for (var row : restRows) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("restaurantId", row.get("restaurant_id"));
+        item.put("count", ((Number) row.get("cnt")).longValue());
+        item.put("totalTry", row.get("total_try"));
+        byRestaurant.add(item);
+    }
+
     Map<String, Object> resp = new LinkedHashMap<>();
     resp.put("companyId", companyId);
     if (restaurantId != null) {
@@ -53,6 +88,7 @@ public Map<String, Object> summary(
     resp.put("totalCount", totalCount);
     resp.put("totalTry", totalTry);
     resp.put("byStatus", byStatus);
+    resp.put("byRestaurant", byRestaurant);
     return resp;
 }
 }
