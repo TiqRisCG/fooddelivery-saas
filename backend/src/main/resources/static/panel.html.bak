@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>FoodDelivery Operasyon Paneli</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 780px; margin: 24px auto; padding: 0 16px; color: #111827; }
+    h2 { margin: 0 0 16px 0; }
+    h3 { margin: 20px 0 10px 0; font-size: 15px; border-top: 1px solid #e5e7eb; padding-top: 14px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 12px; margin-bottom: 4px; color: #374151; }
+    input, select { width: 100%; box-sizing: border-box; padding: 8px; font-size: 13px; }
+    .checks { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; }
+    .checks label { display: flex; align-items: center; gap: 6px; margin: 0; }
+    .checks input { width: auto; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    button { padding: 9px 14px; font-size: 13px; cursor: pointer; border: 1px solid #d1d5db; background: #f9fafb; }
+    button.primary { background: #111827; color: #fff; border-color: #111827; }
+    button.danger { background: #991b1b; color: #fff; border-color: #991b1b; }
+    pre { margin-top: 16px; padding: 12px; background: #f3f4f6; border: 1px solid #e5e7eb; font-size: 12px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h2>FoodDelivery Operasyon Paneli</h2>
+
+  <div class="grid">
+    <div>
+      <label>API URL</label>
+      <input id="apiUrl" value="http://localhost:8080" />
+    </div>
+    <div>
+      <label>Company ID</label>
+      <input id="companyId" value="e8d76afd-742b-4bc1-9fe5-379bb5d9897d" />
+    </div>
+    <div>
+      <label>Restaurant ID</label>
+      <input id="restaurantId" value="cfb714e6-8fd2-4c3b-b2c1-1df089b0ef83" />
+    </div>
+    <div>
+      <label>Courier ID</label>
+      <input id="courierId" value="712f5a2a-0dc8-476b-8330-012dd1cae4c6" />
+    </div>
+    <div>
+      <label>Order ID</label>
+      <input id="orderId" value="214442a4-df8c-4aca-bd3a-da0667c45ac" />
+    </div>
+  </div>
+
+  <div class="row">
+    <button id="saveCfg" class="primary">ID'leri Kaydet</button>
+    <button id="listPool">Havuzu Listele</button>
+    <button id="pushPool">SipariÃƒâ€¦Ã…Â¸i Havuza Ãƒâ€Ã‚Â°t</button>
+    <button id="claimNext" class="primary">Sonraki SipariÃƒâ€¦Ã…Â¸i ÃƒÆ’Ã¢â‚¬Â¡ek</button>
+    <button id="reclaimNow">BoÃƒâ€¦Ã…Â¸ Kurye Ãƒâ€Ã‚Â°ÃƒÆ’Ã‚Â§in Havuzu Kapat</button>
+    <button id="cashSummary">Kasa ÃƒÆ’Ã¢â‚¬â€œzeti</button>
+  </div>
+
+  <h3>Restoran AnlaÃƒâ€¦Ã…Â¸ma PolitikasÃƒâ€Ã‚Â± (Otomatik Havuz EÃƒâ€¦Ã…Â¸iÃƒâ€Ã…Â¸i)</h3>
+  <div class="grid">
+    <div>
+      <label>HazÃƒâ€Ã‚Â±r Bekleme EÃƒâ€¦Ã…Â¸iÃƒâ€Ã…Â¸i (dk)</label>
+      <input id="maxWait" type="number" min="1" value="8" />
+    </div>
+    <div>
+      <label>Biriken Paket EÃƒâ€¦Ã…Â¸iÃƒâ€Ã…Â¸i</label>
+      <input id="backlogThreshold" type="number" min="1" value="2" />
+    </div>
+  </div>
+  <div class="checks">
+    <label><input id="autoPoolEnabled" type="checkbox" checked /> Otomatik havuz aÃƒÆ’Ã‚Â§Ãƒâ€Ã‚Â±k</label>
+    <label><input id="reclaimFree" type="checkbox" checked /> DÃƒÆ’Ã‚Â¼kkan kuryesi boÃƒâ€¦Ã…Â¸a dÃƒÆ’Ã‚Â¼Ãƒâ€¦Ã…Â¸ÃƒÆ’Ã‚Â¼nce havuzu kapat</label>
+  </div>
+  <div class="row">
+    <button id="loadPolicy">PolitikayÃƒâ€Ã‚Â± YÃƒÆ’Ã‚Â¼kle</button>
+    <button id="savePolicy" class="primary">PolitikayÃƒâ€Ã‚Â± Kaydet</button>
+  </div>
+
+  <h3>Kurye ArÃƒâ€Ã‚Â±zasÃƒâ€Ã‚Â± / Ãƒâ€Ã‚Â°stisna YÃƒÆ’Ã‚Â¶netimi</h3>
+  <div class="grid">
+    <div>
+      <label>ArÃƒâ€Ã‚Â±za / Sebep Kodu</label>
+      <select id="breakdownReason">
+        <option value="MOTOR_ARIZASI">MOTOR_ARIZASI</option>
+        <option value="LASTIK_PATLADI">LASTIK_PATLADI</option>
+        <option value="KAZA_DURUMU">KAZA_DURUMU</option>
+        <option value="VARDIYA_DISI">VARDIYA_DISI</option>
+      </select>
+    </div>
+  </div>
+  <div class="row">
+    <button id="breakdownBtn" class="danger">Kurye ArÃƒâ€Ã‚Â±zasÃƒâ€Ã‚Â±: SipariÃƒâ€¦Ã…Â¸leri Havuza Aktar</button>
+  </div>
+
+  <h3>Kasa Hareketi</h3>
+  <div class="grid">
+    <div>
+      <label>Kasa Hareket Tipi</label>
+      <select id="entryType">
+        <option value="COLLECTED_CASH">COLLECTED_CASH</option>
+        <option value="COLLECTED_POS">COLLECTED_POS</option>
+        <option value="HANDOVER_TO_COMPANY">HANDOVER_TO_COMPANY</option>
+        <option value="ADJUSTMENT">ADJUSTMENT</option>
+      </select>
+    </div>
+    <div>
+      <label>Tutar (TRY)</label>
+      <input id="cashAmount" type="number" step="0.01" value="180.00" />
+    </div>
+  </div>
+  <div class="row">
+    <button id="addCash">Kasa Hareketi Ekle</button>
+  </div>
+
+  <pre id="out">HazÃƒâ€Ã‚Â±r.</pre>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const keys = ["apiUrl", "companyId", "restaurantId", "courierId", "orderId"];
+
+    function show(data) {
+      $("out").textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
+    }
+
+    function cfg() {
+      return {
+        apiUrl: $("apiUrl").value.trim().replace(/\/+$/, ""),
+        companyId: $("companyId").value.trim(),
+        restaurantId: $("restaurantId").value.trim(),
+        courierId: $("courierId").value.trim(),
+        orderId: $("orderId").value.trim()
+      };
+    }
+
+    for (const k of keys) {
+      const v = localStorage.getItem("fd_" + k);
+      if (v) $(k).value = v;
+    }
+
+    $("saveCfg").onclick = () => {
+      const c = cfg();
+      for (const k of keys) localStorage.setItem("fd_" + k, c[k]);
+      show("ID'ler kaydedildi.");
+    };
+
+    async function callApi(path, method = "GET", body = null) {
+      const { apiUrl } = cfg();
+      const res = await fetch(`${apiUrl}${path}`, {
+        method,
+        headers: body ? { "Content-Type": "application/json" } : {},
+        body: body ? JSON.stringify(body) : null
+      });
+      const text = await res.text();
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${text}`);
+      return text ? JSON.parse(text) : null;
+    }
+
+    $("listPool").onclick = async () => {
+      try { show(await callApi(`/api/pool/orders?companyId=${encodeURIComponent(cfg().companyId)}`)); }
+      catch (e) { show(String(e)); }
+    };
+
+    $("pushPool").onclick = async () => {
+      try { show(await callApi(`/api/pool/orders/${encodeURIComponent(cfg().orderId)}/push`, "POST")); }
+      catch (e) { show(String(e)); }
+    };
+
+    $("claimNext").onclick = async () => {
+      try {
+        const { companyId, courierId } = cfg();
+        const res = await callApi(
+          `/api/pool/orders/claim-next?companyId=${encodeURIComponent(companyId)}&courierId=${encodeURIComponent(courierId)}`,
+          "POST"
+        );
+        if (res?.id) {
+          $("orderId").value = res.id;
+          localStorage.setItem("fd_orderId", res.id);
+        }
+        show(res);
+      } catch (e) { show(String(e)); }
+    };
+
+    $("reclaimNow").onclick = async () => {
+      try { show(await callApi("/api/dispatch/reclaim-now", "POST")); }
+      catch (e) { show(String(e)); }
+    };
+
+    $("loadPolicy").onclick = async () => {
+      try {
+        const { companyId, restaurantId } = cfg();
+        const p = await callApi(`/api/dispatch/policies?companyId=${encodeURIComponent(companyId)}&restaurantId=${encodeURIComponent(restaurantId)}`);
+        $("maxWait").value = p.max_ready_wait_minutes;
+        $("backlogThreshold").value = p.backlog_order_threshold;
+        $("autoPoolEnabled").checked = Boolean(p.auto_pool_enabled);
+        $("reclaimFree").checked = Boolean(p.reclaim_when_store_courier_free);
+        show(p);
+      } catch (e) { show(String(e)); }
+    };
+
+    $("savePolicy").onclick = async () => {
+      try {
+        const { companyId, restaurantId } = cfg();
+        const p = await callApi("/api/dispatch/policies", "PUT", {
+          companyId,
+          restaurantId,
+          maxReadyWaitMinutes: parseInt($("maxWait").value, 10),
+          backlogOrderThreshold: parseInt($("backlogThreshold").value, 10),
+          autoPoolEnabled: $("autoPoolEnabled").checked,
+          reclaimWhenStoreCourierFree: $("reclaimFree").checked
+        });
+        show(p);
+      } catch (e) { show(String(e)); }
+    };
+
+    $("breakdownBtn").onclick = async () => {
+      try {
+        const { courierId } = cfg();
+        const reason = encodeURIComponent($("breakdownReason").value);
+        show(await callApi(`/api/dispatch/couriers/${encodeURIComponent(courierId)}/breakdown?reason=${reason}`, "POST"));
+      } catch (e) { show(String(e)); }
+    };
+
+    $("cashSummary").onclick = async () => {
+      try {
+        const { companyId, courierId } = cfg();
+        show(await callApi(`/api/cash-ledger/summary?companyId=${encodeURIComponent(companyId)}&courierId=${encodeURIComponent(courierId)}`));
+      } catch (e) { show(String(e)); }
+    };
+
+    $("addCash").onclick = async () => {
+      try {
+        const { companyId, courierId, orderId } = cfg();
+        show(await callApi("/api/cash-ledger", "POST", {
+          companyId,
+          courierId,
+          orderId: orderId || null,
+          entryType: $("entryType").value,
+          amount: parseFloat($("cashAmount").value),
+          note: "Panel uzerinden kayit"
+        }));
+      } catch (e) { show(String(e)); }
+    };
+  </script>
+</body>
+</html>

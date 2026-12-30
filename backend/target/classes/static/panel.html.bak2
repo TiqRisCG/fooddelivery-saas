@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FoodDelivery Operasyon Paneli</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 24px; color: #111827; background: #f9fafb; }
+    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
+    label { display: flex; flex-direction: column; font-size: 12px; color: #374151; gap: 4px; }
+    input, select { padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; min-width: 220px; }
+    button { padding: 9px 14px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; cursor: pointer; font-weight: 600; }
+    button.primary { background: #111827; color: #fff; border-color: #111827; }
+    button.danger { background: #991b1b; color: #fff; border-color: #991b1b; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; overflow: auto; max-height: 360px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="row">
+      <label>Company ID <input id="companyId" value="e8d76afd-742b-4bc1-9fe5-379bb5d9897d" /></label>
+      <label>Restaurant ID <input id="restaurantId" value="cfb714e6-8fd2-4c3b-b2c1-1df089b0ef83" /></label>
+      <label>Courier ID <input id="courierId" value="712f5a2a-0dc8-476b-8330-012dd1cae4c6" /></label>
+      <label>Order ID <input id="orderId" value="214442a4-df8c-4aca-bd3a-da06c67c45ac" /></label>
+    </div>
+    <div class="row">
+      <button id="saveIds" class="primary">ID'leri Kaydet</button>
+      <button id="listPool">Havuzu Listele</button>
+      <button id="deliverOrder" class="primary">Siparişi Teslim Et</button>
+      <button id="cashSummary">Kasa Özeti</button>
+      <button id="feeSummary">Fee Özeti</button>
+      <button id="evaluateDispatch">Havuzu Değerlendir</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Restoran Anlaşma Politikası (Otomatik Havuz Eşiği)</h3>
+    <div class="row">
+      <label>Hazır Bekleme Eşiği (dk) <input id="maxWait" type="number" value="8" /></label>
+      <label>Biriken Paket Eşiği <input id="backlogThreshold" type="number" value="2" /></label>
+      <label style="flex-direction:row;align-items:center;gap:6px;margin-top:16px;">
+        <input id="autoPoolEnabled" type="checkbox" checked style="min-width:auto;" /> Otomatik havuz açık
+      </label>
+      <button id="savePolicy" class="primary">Politikayı Kaydet</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Kasa Hareketi</h3>
+    <div class="row">
+      <label>Kasa Hareket Tipi
+        <select id="cashType">
+          <option value="COLLECTED_CASH">COLLECTED_CASH</option>
+          <option value="HANDOVER_TO_STORE">HANDOVER_TO_STORE</option>
+          <option value="ADJUSTMENT">ADJUSTMENT</option>
+        </select>
+      </label>
+      <label>Tutar (TRY) <input id="cashAmount" value="180,00" /></label>
+      <button id="addCash">Kasa Hareketi Ekle</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Çıktı</h3>
+    <pre id="out">Hazır.</pre>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const out = $("out");
+    const show = (v) => { out.textContent = typeof v === "string" ? v : JSON.stringify(v, null, 2); };
+
+    const KEYS = ["companyId", "restaurantId", "courierId", "orderId"];
+    KEYS.forEach((k) => {
+      const saved = localStorage.getItem("fd_" + k);
+      if (saved) $(k).value = saved;
+    });
+
+    function cfg() {
+      return {
+        companyId: $("companyId").value.trim(),
+        restaurantId: $("restaurantId").value.trim(),
+        courierId: $("courierId").value.trim(),
+        orderId: $("orderId").value.trim()
+      };
+    }
+
+    async function callApi(url, method = "GET", body = null) {
+      const opts = { method, headers: {} };
+      if (body !== null) {
+        opts.headers["Content-Type"] = "application/json";
+        opts.body = JSON.stringify(body);
+      }
+      const res = await fetch(url, opts);
+      const text = await res.text();
+      if (!res.ok) throw new Error(`${res.status} ${res.statusText}: ${text}`);
+      try { return JSON.parse(text); } catch { return text; }
+    }
+
+    $("saveIds").onclick = () => {
+      const c = cfg();
+      KEYS.forEach((k) => localStorage.setItem("fd_" + k, c[k]));
+      show({ saved: true, ...c });
+    };
+
+    $("listPool").onclick = async () => {
+      try {
+        const { companyId } = cfg();
+        show(await callApi(`/api/pool/orders?companyId=${encodeURIComponent(companyId)}`));
+      } catch (e) { show(String(e)); }
+    };
+
+    $("deliverOrder").onclick = async () => {
+      try {
+        const { orderId } = cfg();
+        show(await callApi(`/api/orders/${encodeURIComponent(orderId)}/deliver`, "POST"));
+      } catch (e) { show(String(e)); }
+    };
+
+    $("cashSummary").onclick = async () => {
+      try {
+        const { companyId } = cfg();
+        show(await callApi(`/api/cash-ledger/summary?companyId=${encodeURIComponent(companyId)}`));
+      } catch (e) { show(String(e)); }
+    };
+
+    $("feeSummary").onclick = async () => {
+      try {
+        const { companyId } = cfg();
+        show(await callApi(`/api/fees/summary?companyId=${encodeURIComponent(companyId)}`, "GET"));
+      } catch (e) { show(String(e)); }
+    };
+
+    $("evaluateDispatch").onclick = async () => {
+      try {
+        const { companyId, restaurantId } = cfg();
+        show(await callApi(`/api/dispatch/evaluate?companyId=${encodeURIComponent(companyId)}&restaurantId=${encodeURIComponent(restaurantId)}`, "POST"));
+      } catch (e) { show(String(e)); }
+    };
+
+    $("savePolicy").onclick = async () => {
+      try {
+        const { companyId, restaurantId } = cfg();
+        const body = {
+          companyId,
+          restaurantId,
+          maxReadyWaitMinutes: Number($("maxWait").value),
+          backlogOrderThreshold: Number($("backlogThreshold").value),
+          autoPoolEnabled: $("autoPoolEnabled").checked
+        };
+        show(await callApi("/api/dispatch/policies", "PUT", body));
+      } catch (e) { show(String(e)); }
+    };
+
+    $("addCash").onclick = async () => {
+      try {
+        const { companyId, courierId } = cfg();
+        const amount = Number(String($("cashAmount").value).replace(",", "."));
+        const body = { companyId, courierId, entryType: $("cashType").value, amountTry: amount };
+        show(await callApi("/api/cash-ledger", "POST", body));
+      } catch (e) { show(String(e)); }
+    };
+  </script>
+</body>
+</html>

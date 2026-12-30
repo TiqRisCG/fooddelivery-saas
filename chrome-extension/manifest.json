@@ -1,0 +1,30 @@
+{
+    "manifest_version":  3,
+    "name":  "FoodDelivery Order Bridge",
+    "version":  "1.0.0",
+    "description":  "Dış platform siparişlerini FoodDelivery SaaS backendine aktarır.",
+    "permissions":  [
+                        "storage"
+                    ],
+    "host_permissions":  [
+                             "http://localhost:8080/*"
+                         ],
+    "background":  {
+                       "service_worker":  "background.js"
+                   },
+    "web_accessible_resources":  [
+                                     {
+                                         "resources":  [
+                                                           "panel.html",
+                                                           "panel.js"
+                                                       ],
+                                         "matches":  [
+                                                         "\u003call_urls\u003e"
+                                                     ]
+                                     }
+                                 ],
+    "action":  {
+                   "default_popup":  "popup.html",
+                   "default_title":  "FoodDelivery Bridge"
+               }
+}
