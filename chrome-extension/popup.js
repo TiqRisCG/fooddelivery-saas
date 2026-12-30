@@ -113,6 +113,7 @@ try {
     return { restaurant_id: r.restaurant_id, weekly, courier_estimate: cEst, restaurant_estimate: rEst };
   });
   out.textContent = JSON.stringify({ couriers: set.couriers || [], estimates }, null, 2);
+  renderSummaryCards({ couriers: set.couriers || [], estimates });
 } catch (e) {
   out.textContent = "Bağlantı hatası: " + String(e);
 }

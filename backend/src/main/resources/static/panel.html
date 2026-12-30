@@ -165,7 +165,7 @@ $("addCash").onclick = async () => {
   try {
     const { companyId, courierId } = cfg();
     const amount = Number(String($("cashAmount").value).replace(",", "."));
-    const body = { companyId, courierId, entryType: $("cashType").value, amountTry: amount };
+    const body = { companyId, courierId, entryType: $("cashType").value, amount };
     show(await callApi("/api/cash-ledger", "POST", body));
   } catch (e) { show(String(e)); }
 };
