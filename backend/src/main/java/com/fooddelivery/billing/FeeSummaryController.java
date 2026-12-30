@@ -51,8 +51,10 @@ public Map<String, Object> summary(
         long cnt = ((Number) row.get("cnt")).longValue();
         BigDecimal sum = (BigDecimal) row.get("total_try");
         byStatus.put(status, Map.of("count", cnt, "totalTry", sum));
-        totalCount += cnt;
-        totalTry = totalTry.add(sum);
+        if (!"VOIDED".equalsIgnoreCase(status)) {
+            totalCount += cnt;
+            totalTry = totalTry.add(sum);
+        }
     }
 
     StringBuilder restSql = new StringBuilder("""
@@ -60,6 +62,7 @@ public Map<String, Object> summary(
             FROM platform_fee_events e
             LEFT JOIN orders o ON o.id = e.order_id
             WHERE e.company_id = ?
+            AND e.status <> 'VOIDED'
             """);
     List<Object> restParams = new ArrayList<>();
     restParams.add(companyId);
