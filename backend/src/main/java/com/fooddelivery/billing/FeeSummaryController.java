@@ -40,7 +40,7 @@ public Map<String, Object> summary(
     }
     statusSql.append(" GROUP BY e.status");
 
-    List> rows = jdbcTemplate.queryForList(statusSql.toString(), statusParams.toArray());
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(statusSql.toString(), statusParams.toArray());
 
     Map<String, Object> byStatus = new LinkedHashMap<>();
     long totalCount = 0;
@@ -70,8 +70,8 @@ public Map<String, Object> summary(
     }
     restSql.append(" GROUP BY o.restaurant_id ORDER BY total_try DESC");
 
-    List> restRows = jdbcTemplate.queryForList(restSql.toString(), restParams.toArray());
-    List> byRestaurant = new ArrayList<>();
+    List<Map<String, Object>> restRows = jdbcTemplate.queryForList(restSql.toString(), restParams.toArray());
+    List<Map<String, Object>> byRestaurant = new ArrayList<>();
     for (var row : restRows) {
         Map<String, Object> item = new LinkedHashMap<>();
         item.put("restaurantId", row.get("restaurant_id"));
