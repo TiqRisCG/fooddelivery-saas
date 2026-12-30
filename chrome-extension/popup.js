@@ -103,10 +103,14 @@ try {
   const courierPol = policies.find(p => p.target_type === "COURIER");
   const estimates = (est.restaurants || []).map(r => {
     const weekly = r.weekly_count || 0;
+    const restPol = policies.find(p => p.target_type === "RESTAURANT");
     const cEst = courierPol && courierPol.billing_cycle === "PER_PACKAGE"
       ? `${(weekly * Number(courierPol.rate_amount)).toFixed(2)} TRY`
       : "Politika yok";
-    return { restaurant_id: r.restaurant_id, weekly, courier_estimate: cEst };
+    const rEst = restPol && restPol.billing_cycle === "PER_PACKAGE"
+      ? `${(weekly * Number(restPol.rate_amount)).toFixed(2)} TRY`
+      : "Politika yok";
+    return { restaurant_id: r.restaurant_id, weekly, courier_estimate: cEst, restaurant_estimate: rEst };
   });
   out.textContent = JSON.stringify({ couriers: set.couriers || [], estimates }, null, 2);
 } catch (e) {
