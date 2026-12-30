@@ -33,6 +33,28 @@ public class CashLedgerService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid entryType: " + type);
         }
 
+        if (req.orderId() != null && ("COLLECTED_CASH".equals(type) || "COLLECTED_POS".equals(type))) {
+            Integer existing = jdbcTemplate.queryForObject(
+                    """
+                    SELECT COUNT(*)
+                    FROM cash_ledger
+                    WHERE company_id = ?
+                      AND order_id = ?
+                      AND entry_type = ?
+                    """,
+                    Integer.class,
+                    req.companyId(),
+                    req.orderId(),
+                    type
+            );
+            if (existing != null && existing > 0) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Ledger entry already exists for orderId=" + req.orderId() + " and entryType=" + type
+                );
+            }
+        }
+
         UUID id = jdbcTemplate.queryForObject(
                 """
                 INSERT INTO cash_ledger (company_id, courier_id, order_id, entry_type, amount, note)
