@@ -8,9 +8,12 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -19,6 +22,12 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/reports")
 public class LedgerReportController {
+
+    private void validateDateRange(LocalDate from, LocalDate to) {
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "from date must not be after to date");
+        }
+    }
 
 private final JdbcTemplate jdbcTemplate;
 
@@ -98,7 +107,12 @@ public ResponseEntity<String> exportCourierReconciliation(
 }
 
 @GetMapping("/courier-settlement")
-public Map<String, Object> courierSettlement(@RequestParam UUID companyId) {
+public Map<String, Object> courierSettlement(
+    @RequestParam UUID companyId,
+    @RequestParam(required = false) LocalDate from,
+    @RequestParam(required = false) LocalDate to
+) {
+validateDateRange(from, to);
     var rows = jdbcTemplate.queryForList(
             """
             SELECT courier_id,
@@ -124,7 +138,12 @@ public Map<String, Object> courierSettlement(@RequestParam UUID companyId) {
 }
 
 @GetMapping(value = "/courier-settlement/export", produces = "text/csv; charset=UTF-8")
-public ResponseEntity<String> exportCourierSettlement(@RequestParam UUID companyId) {
+public ResponseEntity<String> exportCourierSettlement(
+    @RequestParam UUID companyId,
+    @RequestParam(required = false) LocalDate from,
+    @RequestParam(required = false) LocalDate to
+) {
+validateDateRange(from, to);
     var rows = jdbcTemplate.queryForList(
             """
             SELECT courier_id,
