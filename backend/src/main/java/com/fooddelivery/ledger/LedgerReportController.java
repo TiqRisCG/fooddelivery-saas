@@ -1,5 +1,8 @@
 package com.fooddelivery.ledger;
 
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -61,6 +64,33 @@ public Map<String, Object> courierReconciliation(
     );
     return Map.of("companyId", companyId, "onlyDiscrepancies", onlyDiscrepancies, "couriers", rows);
 }
+    @GetMapping(value = "/courier-reconciliation/export", produces = "text/csv; charset=UTF-8")
+    public ResponseEntity<String> exportCourierReconciliation(
+            @RequestParam UUID companyId,
+            @RequestParam(defaultValue = "false") boolean onlyDiscrepancies
+    ) {
+        @SuppressWarnings("unchecked")
+        var rows = (java.util.List>) courierReconciliation(companyId, onlyDiscrepancies).get("couriers");
+        StringBuilder csv = new StringBuilder();
+        csv.append("courier_id,collected_cash,collected_pos,handed_over,adjustments,cash_on_hand,net_balance,has_adjustment_diff\n");
+        for (Map<String, Object> row : rows) {
+            csv.append(row.get("courier_id")).append(',')
+               .append(row.get("collected_cash")).append(',')
+               .append(row.get("collected_pos")).append(',')
+               .append(row.get("handed_over")).append(',')
+               .append(row.get("adjustments")).append(',')
+               .append(row.get("cash_on_hand")).append(',')
+               .append(row.get("net_balance")).append(',')
+               .append(row.get("has_adjustment_diff")).append('\n');
+        }
+        String fileName = onlyDiscrepancies
+                ? "courier-reconciliation-discrepancies.csv"
+                : "courier-reconciliation.csv";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"")
+                .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .body(csv.toString());
+    }
     @GetMapping("/courier-settlement")
     public Map<String, Object> courierSettlement(@RequestParam UUID companyId) {
         var rows = jdbcTemplate.queryForList(
