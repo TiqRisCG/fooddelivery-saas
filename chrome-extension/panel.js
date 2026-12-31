@@ -88,3 +88,44 @@ $("addCash").onclick = async () => {
     show(await callApi("/api/cash-ledger", "POST", payload));
   } catch (e) { show(String(e)); }
 };
+async function downloadCsv(path, filename) {
+  const { apiUrl } = cfg();
+  const res = await fetch(`${apiUrl}${path}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+  show(`${filename} indirildi.`);
+}
+
+$("reportReconcile")?.addEventListener("click", async () => {
+  try {
+    const { companyId } = cfg();
+    show(await callApi(`/api/reports/courier-reconciliation?companyId=${encodeURIComponent(companyId)}`));
+  } catch (e) { show(String(e)); }
+});
+
+$("reportSettlement")?.addEventListener("click", async () => {
+  try {
+    const { companyId } = cfg();
+    show(await callApi(`/api/reports/courier-settlement?companyId=${encodeURIComponent(companyId)}`));
+  } catch (e) { show(String(e)); }
+});
+
+$("reportPayout")?.addEventListener("click", async () => {
+  try {
+    const { companyId } = cfg();
+    show(await callApi(`/api/reports/payout-estimates?companyId=${encodeURIComponent(companyId)}`));
+  } catch (e) { show(String(e)); }
+});
+
+$("exportSettlementCsv")?.addEventListener("click", async () => {
+  try {
+    const { companyId } = cfg();
+    await downloadCsv(`/api/reports/courier-settlement/export?companyId=${encodeURIComponent(companyId)}`, "courier-settlement.csv");
+  } catch (e) { show(String(e)); }
+});
