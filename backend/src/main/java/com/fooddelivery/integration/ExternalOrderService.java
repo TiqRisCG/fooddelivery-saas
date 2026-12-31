@@ -148,6 +148,10 @@ public class ExternalOrderService {
         OrderEntity order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
 
+    if ("CANCELLED".equals(order.getStatus())) {
+        throw new ResponseStatusException(HttpStatus.CONFLICT, "Cancelled order cannot be delivered");
+    }
+
         if (courierId != null) {
             order.setCourierId(courierId);
         }
