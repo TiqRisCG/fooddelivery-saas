@@ -4,6 +4,7 @@ package com.fooddelivery.order;
 import com.fooddelivery.dispatch.PoolReclaimController;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,7 +41,7 @@ public Map<String, Object> deliver(@PathVariable UUID orderId) {
                 """,
                 orderId
         );
-    } catch (Exception ex) {
+    } catch (EmptyResultDataAccessException ex) {
         throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
     }
 
