@@ -204,10 +204,40 @@ public Map<String, Object> payoutEstimates(@RequestParam UUID companyId) {
             companyId
     );
 
+    int totalToday = 0;
+    int totalWeekly = 0;
+    int totalMonthly = 0;
+    for (Map<String, Object> row : packages) {
+        totalToday += ((Number) row.getOrDefault("today_count", 0)).intValue();
+        totalWeekly += ((Number) row.getOrDefault("weekly_count", 0)).intValue();
+        totalMonthly += ((Number) row.getOrDefault("monthly_count", 0)).intValue();
+    }
+
+    BigDecimal perPackageRate = policies.stream()
+            .filter(p -> "PACKAGE".equalsIgnoreCase(String.valueOf(p.get("target_type"))))
+            .map(p -> p.get("rate_amount"))
+            .filter(BigDecimal.class::isInstance)
+            .map(BigDecimal.class::cast)
+            .findFirst()
+            .orElse(BigDecimal.ZERO);
+
+    BigDecimal estimatedMonthlyPayout = perPackageRate.multiply(BigDecimal.valueOf(totalMonthly));
+
+    Map<String, Object> summary = Map.of(
+            "policy_count", policies.size(),
+            "restaurant_count", packages.size(),
+            "today_packages", totalToday,
+            "weekly_packages", totalWeekly,
+            "monthly_packages", totalMonthly,
+            "package_rate_amount", perPackageRate,
+            "estimated_monthly_payout", estimatedMonthlyPayout
+    );
+
     return Map.of(
             "companyId", companyId,
             "policies", policies,
-            "restaurants", packages
+            "restaurants", packages,
+            "summary", summary
     );
 }
 }
