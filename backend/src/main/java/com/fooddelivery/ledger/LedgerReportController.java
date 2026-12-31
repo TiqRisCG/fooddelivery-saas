@@ -213,15 +213,24 @@ public Map<String, Object> payoutEstimates(@RequestParam UUID companyId) {
         totalMonthly += ((Number) row.getOrDefault("monthly_count", 0)).intValue();
     }
 
-    BigDecimal perPackageRate = policies.stream()
-            .filter(p -> "PACKAGE".equalsIgnoreCase(String.valueOf(p.get("target_type"))))
+    BigDecimal courierRate = policies.stream()
+            .filter(p -> "COURIER".equalsIgnoreCase(String.valueOf(p.get("target_type"))))
             .map(p -> p.get("rate_amount"))
             .filter(BigDecimal.class::isInstance)
             .map(BigDecimal.class::cast)
             .findFirst()
             .orElse(BigDecimal.ZERO);
 
-    BigDecimal estimatedMonthlyPayout = perPackageRate.multiply(BigDecimal.valueOf(totalMonthly));
+    BigDecimal restaurantRate = policies.stream()
+            .filter(p -> "RESTAURANT".equalsIgnoreCase(String.valueOf(p.get("target_type"))))
+            .map(p -> p.get("rate_amount"))
+            .filter(BigDecimal.class::isInstance)
+            .map(BigDecimal.class::cast)
+            .findFirst()
+            .orElse(BigDecimal.ZERO);
+
+    BigDecimal estimatedCourierMonthlyPayout = courierRate.multiply(BigDecimal.valueOf(totalMonthly));
+    BigDecimal estimatedRestaurantMonthlyPayout = restaurantRate.multiply(BigDecimal.valueOf(totalMonthly));
 
     Map<String, Object> summary = Map.of(
             "policy_count", policies.size(),
@@ -229,8 +238,10 @@ public Map<String, Object> payoutEstimates(@RequestParam UUID companyId) {
             "today_packages", totalToday,
             "weekly_packages", totalWeekly,
             "monthly_packages", totalMonthly,
-            "package_rate_amount", perPackageRate,
-            "estimated_monthly_payout", estimatedMonthlyPayout
+            "courier_rate_amount", courierRate,
+            "restaurant_rate_amount", restaurantRate,
+            "estimated_courier_monthly_payout", estimatedCourierMonthlyPayout,
+            "estimated_restaurant_monthly_payout", estimatedRestaurantMonthlyPayout
     );
 
     return Map.of(
