@@ -3,7 +3,10 @@ package com.fooddelivery.dispatch;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -24,10 +27,19 @@ public DispatchOfferController(JdbcTemplate jdbcTemplate) {
 @PostMapping("/start")
 @Transactional
 public Map<String, Object> startOffer(@RequestParam UUID orderId) {
-    Map<String, Object> order = jdbcTemplate.queryForMap(
-            "SELECT id, company_id, restaurant_id, status FROM orders WHERE id = ?",
-            orderId
-    );
+    Map<String, Object> order;
+    try {
+        order = jdbcTemplate.queryForMap(
+                "SELECT id, company_id, restaurant_id, status FROM orders WHERE id = ?",
+                orderId
+        );
+    } catch (EmptyResultDataAccessException ex) {
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
+    }
+    String orderStatus = String.valueOf(order.get("status"));
+    if ("CANCELLED".equals(orderStatus) || "DELIVERED".equals(orderStatus)) {
+        throw new ResponseStatusException(HttpStatus.CONFLICT, "Completed or cancelled order cannot start dispatch offer");
+    }
     UUID companyId = UUID.fromString(String.valueOf(order.get("company_id")));
     UUID restaurantId = UUID.fromString(String.valueOf(order.get("restaurant_id")));
 
