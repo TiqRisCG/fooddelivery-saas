@@ -105,7 +105,8 @@ public Map<String, Object> deliver(@PathVariable UUID orderId) {
             "status", "DELIVERED",
             "courierReleased", courierId != null,
             "unitFeeTry", unitFee,
-            "feeEventInserted", inserted > 0
+            "feeEventInserted", inserted > 0,
+            "poolReclaimed", ((Number) reclaimResult.getOrDefault("reclaimedCount", 0)).intValue() > 0
     );
 }
 }
