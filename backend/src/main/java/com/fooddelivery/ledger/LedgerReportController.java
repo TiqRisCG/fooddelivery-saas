@@ -231,6 +231,7 @@ public Map<String, Object> payoutEstimates(@RequestParam UUID companyId) {
 
     BigDecimal estimatedCourierMonthlyPayout = courierRate.multiply(BigDecimal.valueOf(totalMonthly));
     BigDecimal estimatedRestaurantMonthlyPayout = restaurantRate.multiply(BigDecimal.valueOf(totalMonthly));
+    BigDecimal estimatedTotalMonthlyPayout = estimatedCourierMonthlyPayout.add(estimatedRestaurantMonthlyPayout);
 
     Map<String, Object> summary = Map.of(
             "policy_count", policies.size(),
@@ -241,7 +242,8 @@ public Map<String, Object> payoutEstimates(@RequestParam UUID companyId) {
             "courier_rate_amount", courierRate,
             "restaurant_rate_amount", restaurantRate,
             "estimated_courier_monthly_payout", estimatedCourierMonthlyPayout,
-            "estimated_restaurant_monthly_payout", estimatedRestaurantMonthlyPayout
+            "estimated_restaurant_monthly_payout", estimatedRestaurantMonthlyPayout,
+            "estimated_total_monthly_payout", estimatedTotalMonthlyPayout
     );
 
     return Map.of(
