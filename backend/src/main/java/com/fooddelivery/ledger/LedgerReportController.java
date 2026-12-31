@@ -1,4 +1,4 @@
-package com.fooddelivery.ledger;
+﻿package com.fooddelivery.ledger;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -26,7 +26,7 @@ public LedgerReportController(JdbcTemplate jdbcTemplate) {
     this.jdbcTemplate = jdbcTemplate;
 }
 
-private List> fetchReconciliationRows(UUID companyId, boolean onlyDiscrepancies) {
+    private List<Map<String, Object>> fetchReconciliationRows(UUID companyId, boolean onlyDiscrepancies) {
     String havingClause = onlyDiscrepancies
             ? """
               HAVING COALESCE(SUM(CASE WHEN entry_type = 'ADJUSTMENT' THEN amount ELSE 0 END), 0) <> 0
@@ -66,7 +66,7 @@ public Map<String, Object> courierReconciliation(
         @RequestParam UUID companyId,
         @RequestParam(defaultValue = "false") boolean onlyDiscrepancies
 ) {
-    List> rows = fetchReconciliationRows(companyId, onlyDiscrepancies);
+        List<Map<String, Object>> rows = fetchReconciliationRows(companyId, onlyDiscrepancies);
     return Map.of("companyId", companyId, "onlyDiscrepancies", onlyDiscrepancies, "couriers", rows);
 }
 
@@ -75,7 +75,7 @@ public ResponseEntity<String> exportCourierReconciliation(
         @RequestParam UUID companyId,
         @RequestParam(defaultValue = "false") boolean onlyDiscrepancies
 ) {
-    List> rows = fetchReconciliationRows(companyId, onlyDiscrepancies);
+        List<Map<String, Object>> rows = fetchReconciliationRows(companyId, onlyDiscrepancies);
     StringBuilder csv = new StringBuilder();
     csv.append("courier_id,collected_cash,collected_pos,handed_over,adjustments,cash_on_hand,net_balance,has_adjustment_diff\n");
     for (Map<String, Object> row : rows) {
