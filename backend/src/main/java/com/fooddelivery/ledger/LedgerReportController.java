@@ -22,6 +22,28 @@ public class LedgerReportController {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+@GetMapping("/courier-reconciliation")
+public Map<String, Object> courierReconciliation(@RequestParam UUID companyId) {
+    var rows = jdbcTemplate.queryForList(
+            """
+            SELECT courier_id,
+                   COALESCE(SUM(CASE WHEN entry_type = 'COLLECTED_CASH' THEN amount ELSE 0 END), 0) AS collected_cash,
+                   COALESCE(SUM(CASE WHEN entry_type = 'COLLECTED_POS' THEN amount ELSE 0 END), 0) AS collected_pos,
+                   COALESCE(SUM(CASE WHEN entry_type = 'HANDOVER_TO_COMPANY' THEN amount ELSE 0 END), 0) AS handed_over,
+                   COALESCE(SUM(CASE WHEN entry_type = 'ADJUSTMENT' THEN amount ELSE 0 END), 0) AS adjustments,
+                   COALESCE(SUM(CASE WHEN entry_type = 'COLLECTED_CASH' THEN amount
+                                      WHEN entry_type = 'HANDOVER_TO_COMPANY' THEN -amount
+                                      ELSE 0 END), 0) AS cash_on_hand,
+                   COALESCE(SUM(CASE WHEN entry_type = 'ADJUSTMENT' THEN amount ELSE 0 END), 0) <> 0 AS has_adjustment_diff
+            FROM cash_ledger
+            WHERE company_id = ?
+            GROUP BY courier_id
+            ORDER BY cash_on_hand DESC, courier_id
+            """,
+            companyId
+    );
+    return Map.of("companyId", companyId, "couriers", rows);
+}
     @GetMapping("/courier-settlement")
     public Map<String, Object> courierSettlement(@RequestParam UUID companyId) {
         var rows = jdbcTemplate.queryForList(
