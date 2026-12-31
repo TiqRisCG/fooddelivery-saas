@@ -7,6 +7,7 @@ import com.fooddelivery.order.OrderRepository;
 import com.fooddelivery.platform.PlatformSettings;
 import com.fooddelivery.platform.PlatformSettingsRepository;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -182,7 +183,11 @@ public class ExternalOrderService {
         event.setUnitFeeTry(unitFee);
         event.setStatus("BILLABLE");
 
-        return feeEventRepository.save(event);
+    try {
+        return feeEventRepository.saveAndFlush(event);
+    } catch (DataIntegrityViolationException ex) {
+        throw new ResponseStatusException(HttpStatus.CONFLICT, "Fee snapshot already recorded for order");
+    }
     }
 
     private static String sha256Hex(String input) {
