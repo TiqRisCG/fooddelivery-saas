@@ -103,14 +103,20 @@ public Map<String, Object> courierSettlement(@RequestParam UUID companyId) {
             """
             SELECT courier_id,
                    COALESCE(SUM(CASE WHEN entry_type = 'COLLECTED_CASH' THEN amount ELSE 0 END), 0) AS collected_cash,
+                   COALESCE(SUM(CASE WHEN entry_type = 'COLLECTED_POS' THEN amount ELSE 0 END), 0) AS collected_pos,
                    COALESCE(SUM(CASE WHEN entry_type = 'HANDOVER_TO_COMPANY' THEN amount ELSE 0 END), 0) AS handed_over,
+                   COALESCE(SUM(CASE WHEN entry_type = 'ADJUSTMENT' THEN amount ELSE 0 END), 0) AS adjustments,
                    COALESCE(SUM(CASE WHEN entry_type = 'COLLECTED_CASH' THEN amount
                                       WHEN entry_type = 'HANDOVER_TO_COMPANY' THEN -amount
-                                      ELSE 0 END), 0) AS due_to_store
+                                      ELSE 0 END), 0) AS due_to_store,
+                   COALESCE(SUM(CASE WHEN entry_type = 'COLLECTED_CASH' THEN amount
+                                      WHEN entry_type = 'HANDOVER_TO_COMPANY' THEN -amount
+                                      WHEN entry_type = 'ADJUSTMENT' THEN amount
+                                      ELSE 0 END), 0) AS net_balance
             FROM cash_ledger
             WHERE company_id = ?
             GROUP BY courier_id
-            ORDER BY due_to_store DESC
+            ORDER BY due_to_store DESC, courier_id
             """,
             companyId
     );
