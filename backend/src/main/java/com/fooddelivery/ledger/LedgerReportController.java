@@ -78,7 +78,7 @@ public ResponseEntity<String> exportCourierReconciliation(
         List<Map<String, Object>> rows = fetchReconciliationRows(companyId, onlyDiscrepancies);
     StringBuilder csv = new StringBuilder();
     csv.append("courier_id,collected_cash,collected_pos,handed_over,adjustments,cash_on_hand,net_balance,has_adjustment_diff\n");
-    for (Map<String, Object> row : rows) {
+    for (var row : rows) {
         csv.append(row.get("courier_id")).append(',')
            .append(row.get("collected_cash")).append(',')
            .append(row.get("collected_pos")).append(',')
@@ -150,48 +150,6 @@ public ResponseEntity<String> exportCourierSettlement(@RequestParam UUID company
     StringBuilder csv = new StringBuilder();
     csv.append("courier_id,collected_cash,collected_pos,handed_over,adjustments,due_to_store,net_balance\n");
     for (var row : rows) {
-        csv.append(row.get("courier_id")).append(',')
-           .append(row.get("collected_cash")).append(',')
-           .append(row.get("collected_pos")).append(',')
-           .append(row.get("handed_over")).append(',')
-           .append(row.get("adjustments")).append(',')
-           .append(row.get("due_to_store")).append(',')
-           .append(row.get("net_balance")).append('\n');
-    }
-
-    return ResponseEntity.ok()
-            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"courier-settlement.csv\"")
-            .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
-            .body(csv.toString());
-}
-
-@GetMapping(value = "/courier-settlement/export", produces = "text/csv; charset=UTF-8")
-public ResponseEntity<String> exportCourierSettlement(@RequestParam UUID companyId) {
-    List> rows = jdbcTemplate.queryForList(
-            """
-            SELECT courier_id,
-                   COALESCE(SUM(CASE WHEN entry_type = 'COLLECTED_CASH' THEN amount ELSE 0 END), 0) AS collected_cash,
-                   COALESCE(SUM(CASE WHEN entry_type = 'COLLECTED_POS' THEN amount ELSE 0 END), 0) AS collected_pos,
-                   COALESCE(SUM(CASE WHEN entry_type = 'HANDOVER_TO_COMPANY' THEN amount ELSE 0 END), 0) AS handed_over,
-                   COALESCE(SUM(CASE WHEN entry_type = 'ADJUSTMENT' THEN amount ELSE 0 END), 0) AS adjustments,
-                   COALESCE(SUM(CASE WHEN entry_type = 'COLLECTED_CASH' THEN amount
-                                      WHEN entry_type = 'HANDOVER_TO_COMPANY' THEN -amount
-                                      ELSE 0 END), 0) AS due_to_store,
-                   COALESCE(SUM(CASE WHEN entry_type = 'COLLECTED_CASH' THEN amount
-                                      WHEN entry_type = 'HANDOVER_TO_COMPANY' THEN -amount
-                                      WHEN entry_type = 'ADJUSTMENT' THEN amount
-                                      ELSE 0 END), 0) AS net_balance
-            FROM cash_ledger
-            WHERE company_id = ?
-            GROUP BY courier_id
-            ORDER BY due_to_store DESC, courier_id
-            """,
-            companyId
-    );
-
-    StringBuilder csv = new StringBuilder();
-    csv.append("courier_id,collected_cash,collected_pos,handed_over,adjustments,due_to_store,net_balance\n");
-    for (Map<String, Object> row : rows) {
         csv.append(row.get("courier_id")).append(',')
            .append(row.get("collected_cash")).append(',')
            .append(row.get("collected_pos")).append(',')
