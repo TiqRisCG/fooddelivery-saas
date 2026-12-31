@@ -23,7 +23,19 @@ public class LedgerReportController {
     }
 
 @GetMapping("/courier-reconciliation")
-public Map<String, Object> courierReconciliation(@RequestParam UUID companyId) {
+public Map<String, Object> courierReconciliation(
+        @RequestParam UUID companyId,
+        @RequestParam(defaultValue = "false") boolean onlyDiscrepancies
+) {
+    String havingClause = onlyDiscrepancies
+            ? """
+              HAVING COALESCE(SUM(CASE WHEN entry_type = 'ADJUSTMENT' THEN amount ELSE 0 END), 0) <> 0
+                  OR COALESCE(SUM(CASE WHEN entry_type = 'COLLECTED_CASH' THEN amount
+                                       WHEN entry_type = 'HANDOVER_TO_COMPANY' THEN -amount
+                                       ELSE 0 END), 0) <> 0
+              """
+            : "";
+
     var rows = jdbcTemplate.queryForList(
             """
             SELECT courier_id,
@@ -34,15 +46,20 @@ public Map<String, Object> courierReconciliation(@RequestParam UUID companyId) {
                    COALESCE(SUM(CASE WHEN entry_type = 'COLLECTED_CASH' THEN amount
                                       WHEN entry_type = 'HANDOVER_TO_COMPANY' THEN -amount
                                       ELSE 0 END), 0) AS cash_on_hand,
+                   COALESCE(SUM(CASE WHEN entry_type = 'COLLECTED_CASH' THEN amount
+                                      WHEN entry_type = 'HANDOVER_TO_COMPANY' THEN -amount
+                                      WHEN entry_type = 'ADJUSTMENT' THEN amount
+                                      ELSE 0 END), 0) AS net_balance,
                    COALESCE(SUM(CASE WHEN entry_type = 'ADJUSTMENT' THEN amount ELSE 0 END), 0) <> 0 AS has_adjustment_diff
             FROM cash_ledger
             WHERE company_id = ?
             GROUP BY courier_id
-            ORDER BY cash_on_hand DESC, courier_id
+            """ + havingClause + """
+            ORDER BY net_balance DESC, courier_id
             """,
             companyId
     );
-    return Map.of("companyId", companyId, "couriers", rows);
+    return Map.of("companyId", companyId, "onlyDiscrepancies", onlyDiscrepancies, "couriers", rows);
 }
     @GetMapping("/courier-settlement")
     public Map<String, Object> courierSettlement(@RequestParam UUID companyId) {
