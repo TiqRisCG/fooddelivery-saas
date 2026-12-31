@@ -14,6 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -23,7 +24,21 @@ import java.util.UUID;
 @RequestMapping("/api/reports")
 public class LedgerReportController {
 
-    private void validateDateRange(LocalDate from, LocalDate to) {
+private String buildDateFilter(LocalDate from, LocalDate to, List<Object> params) {
+    ZoneId zone = ZoneId.of("Europe/Istanbul");
+    StringBuilder sql = new StringBuilder();
+    if (from != null) {
+        sql.append(" AND created_at >= ?");
+        params.add(from.atStartOfDay(zone).toInstant());
+    }
+    if (to != null) {
+        sql.append(" AND created_at < ?");
+        params.add(to.plusDays(1).atStartOfDay(zone).toInstant());
+    }
+    return sql.toString();
+}
+
+private void validateDateRange(LocalDate from, LocalDate to) {
         if (from != null && to != null && from.isAfter(to)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "from date must not be after to date");
         }
