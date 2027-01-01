@@ -111,11 +111,22 @@ async function downloadCsv(path, filename) {
   show(`${filename} indirildi.`);
 }
 
+function buildReportQuery(companyId, includeDates = true) {
+const params = new URLSearchParams({ companyId });
+if (includeDates) {
+const from = $("reportFrom")?.value?.trim();
+const to = $("reportTo")?.value?.trim();
+if (from) params.set("from", from);
+if (to) params.set("to", to);
+}
+return params.toString();
+}
+
 $("reportReconcile")?.addEventListener("click", async () => {
   try {
     const companyId = requireCompanyId();
     if (!companyId) return;
-    show(await callApi(`/api/reports/courier-reconciliation?companyId=${encodeURIComponent(companyId)}`));
+    show(await callApi(`/api/reports/courier-reconciliation?${buildReportQuery(companyId)}`));
   } catch (e) { show(String(e)); }
 });
 
@@ -123,7 +134,7 @@ $("reportSettlement")?.addEventListener("click", async () => {
   try {
     const companyId = requireCompanyId();
     if (!companyId) return;
-    show(await callApi(`/api/reports/courier-settlement?companyId=${encodeURIComponent(companyId)}`));
+    show(await callApi(`/api/reports/courier-settlement?${buildReportQuery(companyId)}`));
   } catch (e) { show(String(e)); }
 });
 
@@ -139,6 +150,6 @@ $("exportSettlementCsv")?.addEventListener("click", async () => {
   try {
     const companyId = requireCompanyId();
     if (!companyId) return;
-    await downloadCsv(`/api/reports/courier-settlement/export?companyId=${encodeURIComponent(companyId)}`, "courier-settlement.csv");
+    await downloadCsv(`/api/reports/courier-settlement/export?${buildReportQuery(companyId)}`, "courier-settlement.csv");
   } catch (e) { show(String(e)); }
 });

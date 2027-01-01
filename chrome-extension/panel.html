@@ -67,7 +67,11 @@
 
   <pre id="out">Hazır.</pre>
   <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
-  <button id="reportReconcile" type="button">Mutabakat</button>
+<div style="display:flex;gap:8px;margin-bottom:8px;">
+<input id="reportFrom" type="date" aria-label="Başlangıç tarihi" />
+<input id="reportTo" type="date" aria-label="Bitiş tarihi" />
+</div>
+<button id="reportReconcile" type="button">Mutabakat</button>
   <button id="reportSettlement" type="button">Kapanış</button>
   <button id="reportPayout" type="button">Hakediş</button>
   <button id="exportSettlementCsv" type="button">CSV İndir</button>
