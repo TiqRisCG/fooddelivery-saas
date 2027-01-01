@@ -232,6 +232,15 @@ public Map<String, Object> upsertPolicy(
         @RequestParam String billingCycle,
         @RequestParam BigDecimal rateAmount
 ) {
+    String normalizedTarget = targetType == null ? "" : targetType.trim().toUpperCase(Locale.ROOT);
+    String normalizedCycle = billingCycle == null ? "" : billingCycle.trim().toUpperCase(Locale.ROOT);
+    if (normalizedTarget.isEmpty() || normalizedCycle.isEmpty()) {
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "targetType and billingCycle are required");
+    }
+    if (rateAmount == null || rateAmount.compareTo(BigDecimal.ZERO) <= 0) {
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "rateAmount must be greater than zero");
+    }
+
     jdbcTemplate.update(
             """
             INSERT INTO payout_policies (company_id, target_type, billing_cycle, rate_amount, updated_at)
@@ -242,15 +251,15 @@ public Map<String, Object> upsertPolicy(
                           updated_at = NOW()
             """,
             companyId,
-            targetType.toUpperCase(Locale.ROOT),
-            billingCycle.toUpperCase(Locale.ROOT),
+            normalizedTarget,
+            normalizedCycle,
             rateAmount
     );
     return Map.of(
             "saved", true,
             "companyId", companyId,
-            "targetType", targetType,
-            "billingCycle", billingCycle,
+            "targetType", normalizedTarget,
+            "billingCycle", normalizedCycle,
             "rateAmount", rateAmount
     );
 }
