@@ -51,6 +51,9 @@ public LedgerReportController(JdbcTemplate jdbcTemplate) {
 }
 
     private List<Map<String, Object>> fetchReconciliationRows(UUID companyId, boolean onlyDiscrepancies) {
+        java.util.List<Object> params = new java.util.ArrayList<>();
+        params.add(companyId);
+        String dateFilter = "";
     String havingClause = onlyDiscrepancies
             ? """
               HAVING COALESCE(SUM(CASE WHEN entry_type = 'ADJUSTMENT' THEN amount ELSE 0 END), 0) <> 0
@@ -77,11 +80,12 @@ public LedgerReportController(JdbcTemplate jdbcTemplate) {
                    COALESCE(SUM(CASE WHEN entry_type = 'ADJUSTMENT' THEN amount ELSE 0 END), 0) <> 0 AS has_adjustment_diff
             FROM cash_ledger
             WHERE company_id = ?
+            " + dateFilter + "
             GROUP BY courier_id
             """ + havingClause + """
             ORDER BY net_balance DESC, courier_id
             """,
-            companyId
+            params.toArray()
     );
 }
 
@@ -144,6 +148,7 @@ validateDateRange(from, to);
                                       ELSE 0 END), 0) AS net_balance
             FROM cash_ledger
             WHERE company_id = ?
+            " + dateFilter + "
             GROUP BY courier_id
             ORDER BY due_to_store DESC, courier_id
             """,
@@ -175,6 +180,7 @@ validateDateRange(from, to);
                                       ELSE 0 END), 0) AS net_balance
             FROM cash_ledger
             WHERE company_id = ?
+            " + dateFilter + "
             GROUP BY courier_id
             ORDER BY due_to_store DESC, courier_id
             """,
