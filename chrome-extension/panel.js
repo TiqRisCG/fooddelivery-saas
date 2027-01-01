@@ -142,7 +142,7 @@ $("reportPayout")?.addEventListener("click", async () => {
   try {
     const companyId = requireCompanyId();
     if (!companyId) return;
-    show(await callApi(`/api/reports/payout-estimates?companyId=${encodeURIComponent(companyId)}`));
+    show(await callApi(`/api/reports/payout-estimates?${buildReportQuery(companyId, false)}`));
   } catch (e) { show(String(e)); }
 });
 
