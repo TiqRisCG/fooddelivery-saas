@@ -24,7 +24,13 @@ import java.util.UUID;
 @RequestMapping("/api/reports")
 public class LedgerReportController {
 
-private String buildDateFilter(LocalDate from, LocalDate to, List<Object> params) {
+private Object[] toSqlParams(java.util.List<Object> params) {
+    return params.stream()
+            .map(p -> p instanceof java.time.Instant i ? java.sql.Timestamp.from(i) : p)
+            .toArray();
+}
+
+    private String buildDateFilter(LocalDate from, LocalDate to, List<Object> params) {
     ZoneId zone = ZoneId.of("Europe/Istanbul");
     StringBuilder sql = new StringBuilder();
     if (from != null) {
@@ -50,10 +56,10 @@ public LedgerReportController(JdbcTemplate jdbcTemplate) {
     this.jdbcTemplate = jdbcTemplate;
 }
 
-    private List<Map<String, Object>> fetchReconciliationRows(UUID companyId, boolean onlyDiscrepancies) {
+    private List<Map<String, Object>> fetchReconciliationRows(UUID companyId, boolean onlyDiscrepancies, LocalDate from, LocalDate to) {
         java.util.List<Object> params = new java.util.ArrayList<>();
         params.add(companyId);
-        String dateFilter = "";
+        String dateFilter = buildDateFilter(from, to, params);
     String havingClause = onlyDiscrepancies
             ? """
               HAVING COALESCE(SUM(CASE WHEN entry_type = 'ADJUSTMENT' THEN amount ELSE 0 END), 0) <> 0
@@ -80,29 +86,34 @@ public LedgerReportController(JdbcTemplate jdbcTemplate) {
                    COALESCE(SUM(CASE WHEN entry_type = 'ADJUSTMENT' THEN amount ELSE 0 END), 0) <> 0 AS has_adjustment_diff
             FROM cash_ledger
             WHERE company_id = ?
-            GROUP BY courier_id
+            """ + dateFilter + """
+             GROUP BY courier_id
             """ + havingClause + """
             ORDER BY net_balance DESC, courier_id
             """,
-            params.toArray()
+            toSqlParams(params)
     );
 }
 
 @GetMapping("/courier-reconciliation")
 public Map<String, Object> courierReconciliation(
         @RequestParam UUID companyId,
-        @RequestParam(defaultValue = "false") boolean onlyDiscrepancies
+        @RequestParam(defaultValue = "false") boolean onlyDiscrepancies,
+        @RequestParam(required = false) LocalDate from,
+        @RequestParam(required = false) LocalDate to
 ) {
-        List<Map<String, Object>> rows = fetchReconciliationRows(companyId, onlyDiscrepancies);
+        List<Map<String, Object>> rows = fetchReconciliationRows(companyId, onlyDiscrepancies, from, to);
     return Map.of("companyId", companyId, "onlyDiscrepancies", onlyDiscrepancies, "couriers", rows);
 }
 
 @GetMapping(value = "/courier-reconciliation/export", produces = "text/csv; charset=UTF-8")
 public ResponseEntity<String> exportCourierReconciliation(
         @RequestParam UUID companyId,
-        @RequestParam(defaultValue = "false") boolean onlyDiscrepancies
+        @RequestParam(defaultValue = "false") boolean onlyDiscrepancies,
+        @RequestParam(required = false) LocalDate from,
+        @RequestParam(required = false) LocalDate to
 ) {
-        List<Map<String, Object>> rows = fetchReconciliationRows(companyId, onlyDiscrepancies);
+        List<Map<String, Object>> rows = fetchReconciliationRows(companyId, onlyDiscrepancies, from, to);
     StringBuilder csv = new StringBuilder();
     csv.append("courier_id,collected_cash,collected_pos,handed_over,adjustments,cash_on_hand,net_balance,has_adjustment_diff\n");
     for (var row : rows) {
@@ -131,6 +142,9 @@ public Map<String, Object> courierSettlement(
     @RequestParam(required = false) LocalDate to
 ) {
 validateDateRange(from, to);
+    java.util.List<Object> params = new java.util.ArrayList<>();
+    params.add(companyId);
+    String dateFilter = buildDateFilter(from, to, params);
     var rows = jdbcTemplate.queryForList(
             """
             SELECT courier_id,
@@ -147,10 +161,11 @@ validateDateRange(from, to);
                                       ELSE 0 END), 0) AS net_balance
             FROM cash_ledger
             WHERE company_id = ?
-            GROUP BY courier_id
+            """ + dateFilter + """
+             GROUP BY courier_id
             ORDER BY due_to_store DESC, courier_id
             """,
-            companyId
+            toSqlParams(params)
     );
     return Map.of("companyId", companyId, "couriers", rows);
 }
@@ -162,6 +177,9 @@ public ResponseEntity<String> exportCourierSettlement(
     @RequestParam(required = false) LocalDate to
 ) {
 validateDateRange(from, to);
+    java.util.List<Object> params = new java.util.ArrayList<>();
+    params.add(companyId);
+    String dateFilter = buildDateFilter(from, to, params);
     var rows = jdbcTemplate.queryForList(
             """
             SELECT courier_id,
@@ -178,10 +196,11 @@ validateDateRange(from, to);
                                       ELSE 0 END), 0) AS net_balance
             FROM cash_ledger
             WHERE company_id = ?
-            GROUP BY courier_id
+            """ + dateFilter + """
+             GROUP BY courier_id
             ORDER BY due_to_store DESC, courier_id
             """,
-            companyId
+            toSqlParams(params)
     );
 
     StringBuilder csv = new StringBuilder();
