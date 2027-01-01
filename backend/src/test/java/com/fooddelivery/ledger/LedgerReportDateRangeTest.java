@@ -61,4 +61,26 @@ void buildDateFilter_usesIstanbulDayBoundaries() throws Exception {
     assertEquals(from.atStartOfDay(zone).toInstant(), (Instant) params.get(0));
     assertEquals(to.plusDays(1).atStartOfDay(zone).toInstant(), (Instant) params.get(1));
 }
+
+    @Test
+    void upsertPolicy_rejectsNonPositiveRateOrBlankFields() throws Exception {
+        Method m = LedgerReportController.class.getDeclaredMethod(
+                "upsertPolicy", java.util.UUID.class, String.class, String.class, java.math.BigDecimal.class);
+        m.setAccessible(true);
+        java.util.UUID companyId = java.util.UUID.fromString("e8d76afd-742b-4bc1-9fe5-379bb5d9897d");
+        for (java.math.BigDecimal bad : java.util.List.of(java.math.BigDecimal.ZERO, new java.math.BigDecimal("-5"))) {
+            InvocationTargetException ex = assertThrows(
+                    InvocationTargetException.class,
+                    () -> m.invoke(controller, companyId, "COURIER", "PER_PACKAGE", bad)
+            );
+            assertInstanceOf(ResponseStatusException.class, ex.getCause());
+            assertEquals(HttpStatus.BAD_REQUEST, ((ResponseStatusException) ex.getCause()).getStatusCode());
+        }
+        InvocationTargetException blankEx = assertThrows(
+                InvocationTargetException.class,
+                () -> m.invoke(controller, companyId, " ", "PER_PACKAGE", java.math.BigDecimal.TEN)
+        );
+        assertInstanceOf(ResponseStatusException.class, blankEx.getCause());
+        assertEquals(HttpStatus.BAD_REQUEST, ((ResponseStatusException) blankEx.getCause()).getStatusCode());
+    }
 }
