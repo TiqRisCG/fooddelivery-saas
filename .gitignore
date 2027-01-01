@@ -5,3 +5,4 @@ node_modules/
 *.bak2
 .env
 backend/.test-ids.env
+.vscode/
